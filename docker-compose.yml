@@ -1,0 +1,44 @@
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: pg
+    environment:
+      POSTGRES_USER: gamevault
+      POSTGRES_PASSWORD: gamevault
+      POSTGRES_DB: gamevault
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gamevault -d gamevault"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGUSER: gamevault
+      PGPASSWORD: gamevault
+      PGDATABASE: gamevault
+      PORT: 8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build: ./src-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"   # תיגש ל־ http://localhost:5173
+
+volumes:
+  pgdata:
